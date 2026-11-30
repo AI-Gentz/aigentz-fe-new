@@ -19,6 +19,7 @@ node_modules/
 .env.production.local
 
 package-lock.json
+!preview-frontend-revamp/package-lock.json
 
 # Logs
 npm-debug.log*
@@ -77,3 +78,19 @@ out
 # Temporary folders
 tmp/
 temp/
+
+# Local AI agent skills (tooling, not app code)
+.agents/
+.claude/
+skills-lock.json
+
+# Unused design assets kept locally in the revamp
+preview-frontend-revamp/ChatGPT Image*.png
+preview-frontend-revamp/public/Final logo-01 1.png
+preview-frontend-revamp/public/ai 2.png
+preview-frontend-revamp/public/logo.jpg
+preview-frontend-revamp/public/ascend-logo.svg
+preview-frontend-revamp/public/vite.svg
+preview-frontend-revamp/public/images/ascend-ascent.png
+preview-frontend-revamp/public/images/ascend-signal.png
+preview-frontend-revamp/src/assets/

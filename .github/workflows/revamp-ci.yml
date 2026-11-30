@@ -1,0 +1,30 @@
+name: Revamp CI
+
+on:
+  push:
+    branches: [main, feat/chat-ux-optimizations]
+    paths: ['preview-frontend-revamp/**', '.github/workflows/revamp-ci.yml']
+  pull_request:
+    paths: ['preview-frontend-revamp/**', '.github/workflows/revamp-ci.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: preview-frontend-revamp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: preview-frontend-revamp/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+        env:
+          # Any origin works for a build check; production deploys set the real backend URL.
+          VITE_API_BASE_URL: https://api.example.com
