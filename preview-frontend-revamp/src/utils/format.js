@@ -7,8 +7,19 @@ const isNumber = (value) => value !== null && value !== undefined && value !== '
 
 export const formatNumber = (value) => (isNumber(value) ? numberFormat.format(Number(value)) : '—')
 export const formatCompact = (value) => (isNumber(value) ? compactFormat.format(Number(value)) : '—')
-export const formatMoney = (value, currency = 'AED') =>
-  isNumber(value) ? `${currency} ${numberFormat.format(Number(value))}` : '—'
+// The ad account's own currency, taken from the `labels` every analytics response carries.
+// Unknown → the amount is shown without a code rather than a guessed one.
+let accountCurrency = null
+export const setAccountCurrency = (currency) => {
+  accountCurrency = typeof currency === 'string' && currency ? currency : null
+}
+/** "Spend (USD)" when the account currency is known, otherwise just "Spend". */
+export const withCurrency = (label) => (accountCurrency ? `${label} (${accountCurrency})` : label)
+export const formatMoney = (value, currency = accountCurrency) => {
+  if (!isNumber(value)) return '—'
+  const amount = numberFormat.format(Number(value))
+  return currency ? `${currency} ${amount}` : amount
+}
 export const formatRatio = (value) => (isNumber(value) ? `${Number(value).toFixed(2)}x` : '—')
 export const formatPercent = (value, digits = 1) => (isNumber(value) ? `${Number(value).toFixed(digits)}%` : '—')
 

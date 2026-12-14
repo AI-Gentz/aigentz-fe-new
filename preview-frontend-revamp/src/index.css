@@ -2,8 +2,8 @@
 
 /* ── Fonts ─────────────────────────────────────────────────────────────── */
 :root {
-  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
   /* A richer blue ramp based on the AIGENTZ wordmark. */
   --brand-blue: #1b63b0;

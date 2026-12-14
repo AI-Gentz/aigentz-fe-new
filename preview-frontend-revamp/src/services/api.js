@@ -1,5 +1,6 @@
 import axios from 'axios'
-import { getOrCreateSessionId } from './session.js'
+import { getChatPlatform, getChosenAccountId, getOrCreateSessionId } from './session.js'
+import { setAccountCurrency } from '../utils/format.js'
 
 // ── Bearer token fallback for browsers that block third-party cookies ──
 // Stored in sessionStorage so it survives page refresh but not tab close.
@@ -74,7 +75,12 @@ function setupAuthInterceptor(instance) {
   })
 
   instance.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      // Analytics responses label every amount with the ad account's currency.
+      const currency = response?.data?.labels?.currency
+      if (currency) setAccountCurrency(currency)
+      return response
+    },
     async (error) => {
       if (error.response?.status === 401 && error.config && !error.config._retry) {
         error.config._retry = true
@@ -92,6 +98,13 @@ function setupAuthInterceptor(instance) {
 }
 
 setupAuthInterceptor(api)
+// Analytics answer for the ad account the user picked; without one, the server uses its default.
+api.interceptors.request.use((config) => {
+  const accountId = getChosenAccountId()
+  if (accountId && config.url !== '/meta/accounts' && !config.params?.account_id)
+    config.params = { ...config.params, account_id: accountId }
+  return config
+})
 setupAuthInterceptor(agentApi)
 
 export const analyticsAPI = {
@@ -560,7 +573,9 @@ export const agentAPI = {
     localStorage.removeItem('ascend_agent_session_id')
   },
 
-  chatWithAgent: async (query, signal) => {
+  // platform: 'meta' | 'google' | 'all' (every connected platform). Defaults to the platform
+  // chosen in the chat composer. accountId is a Meta ad account and is ignored for 'google'.
+  chatWithAgent: async (query, signal, { platform = getChatPlatform(), accountId } = {}) => {
     try {
       const sessionId = _getSessionId()
       const response = await agentApi.post(
@@ -568,6 +583,8 @@ export const agentAPI = {
         {
           query,
           session_id: sessionId,
+          platform,
+          ...(accountId && platform !== 'google' ? { account_id: accountId } : {}),
         },
         { signal },
       )

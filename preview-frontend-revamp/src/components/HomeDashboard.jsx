@@ -39,6 +39,7 @@ import {
   formatRelative,
   formatShortDate,
   greeting,
+  withCurrency,
 } from '../utils/format'
 import './HomeDashboard.css'
 import CountUp from './CountUp'
@@ -262,9 +263,6 @@ export default function HomeDashboard() {
           </div>
           <p>Here’s how your Meta campaigns performed over the last {PERIOD_DAYS} days.</p>
         </div>
-        <span className="home-feed-badge">
-          Period: <strong>Last {PERIOD_DAYS} days</strong>
-        </span>
       </div>
 
       <section className="home-hero">
@@ -315,7 +313,7 @@ export default function HomeDashboard() {
             <div className="home-chart-legend">
               <span>
                 <i />
-                Spend (AED)
+                {withCurrency('Spend')}
               </span>
               <span>
                 <i />
@@ -538,12 +536,6 @@ export default function HomeDashboard() {
             <p className="home-empty">The weekly summary could not be loaded.</p>
           ) : (
             <ul>
-              {summary.headline && (
-                <li>
-                  <Check size={14} />
-                  <span>{summary.headline}</span>
-                </li>
-              )}
               <li>
                 <Check size={14} />
                 <span>
@@ -553,7 +545,7 @@ export default function HomeDashboard() {
               <li>
                 <Check size={14} />
                 <span>
-                  <strong>{formatMoney(summary.budget_shift ?? 0, summary.currency || 'AED')}</strong> of budget
+                  <strong>{formatMoney(summary.budget_shift ?? 0, summary.currency || undefined)}</strong> of budget
                   reallocated.
                 </span>
               </li>
@@ -595,15 +587,6 @@ export default function HomeDashboard() {
             View full brief <ArrowRight size={15} />
           </Link>
         </div>
-        {summary.headline && (
-          <div className="home-synthesis">
-            <span>
-              <TrendingUp size={15} />
-              Core Synthesis
-            </span>
-            <strong>{summary.headline}</strong>
-          </div>
-        )}
         {changed || risk || scale ? (
           <div className="home-brief-grid">
             {changed && (
