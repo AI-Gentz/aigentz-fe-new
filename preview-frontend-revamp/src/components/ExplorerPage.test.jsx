@@ -38,12 +38,12 @@ beforeEach(() => {
   })
 })
 
-it('shows live visuals above the table and filters campaigns', async () => {
+it('shows the table above the live visuals and filters campaigns', async () => {
   renderWithClient(<ExplorerPage />)
   const table = await screen.findByRole('table')
   await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(3))
   const visuals = screen.getByRole('heading', { name: 'Performance Visuals' })
-  expect(visuals.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(visuals.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy() // table first
   expect(screen.getAllByRole('article')).toHaveLength(6)
   expect(within(table).getAllByRole('row')[1].textContent).toContain('Brand Awareness') // sorted by spend
   expect(screen.getByText('3.6x • High')).toBeTruthy() // ad frequency above the healthy range is flagged

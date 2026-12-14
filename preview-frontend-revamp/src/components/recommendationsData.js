@@ -1,3 +1,4 @@
+import { formatMoney } from '../utils/format'
 export const RECOMMENDATION_SOURCES = [
   { key: 'budget-reallocation', name: 'Budget', label: 'Budget reallocation' },
   { key: 'creative-analysis', name: 'Creative', label: 'Creative analysis' },
@@ -26,11 +27,19 @@ const scopeNames = (scope) => {
   ]
 }
 
+// Confidence arrives as 0–100; a fraction (0.82) is converted so it never renders as "0.82%".
+const toConfidencePercent = (value) => {
+  if (value == null) return null
+  const number = Number(value)
+  if (!Number.isFinite(number)) return null
+  return Math.round(number > 0 && number < 1 ? number * 100 : number)
+}
+
 export function normalizeRecommendation(payload, source, priorities = {}) {
   if (!payload?.success || !payload.recommendation || typeof payload.recommendation !== 'object') return null
   const raw = payload.recommendation
   const id = raw.id ?? payload.recommendation_id
-  const confidence = raw.confidence == null ? null : Number(raw.confidence)
+  const confidence = toConfidencePercent(raw.confidence)
   const insights = Array.isArray(raw.insights)
     ? raw.insights.filter((value) => typeof value === 'string' && value.trim())
     : []
@@ -60,7 +69,7 @@ export function normalizeAppliedRecommendation(entry) {
   const raw = entry?.recommendation
   if (!raw || typeof raw !== 'object') return null
   const type = String(entry.recommendation_type || 'recommendation').replaceAll('_', ' ')
-  const confidence = raw.confidence == null ? null : Number(raw.confidence)
+  const confidence = toConfidencePercent(raw.confidence)
   return {
     id: `applied-${entry.id}`,
     category: type.replace(/\b\w/g, (letter) => letter.toUpperCase()),
@@ -82,10 +91,8 @@ export function normalizeAppliedRecommendation(entry) {
   }
 }
 
-export const formatAed = (value) =>
-  value === null || value === undefined
-    ? '—'
-    : `AED ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)}`
+// Money in the ad account's own currency (name kept for existing imports).
+export const formatAed = (value) => formatMoney(value)
 
 /** Title without the "(Campaign, ID: 1234…)" parts, for compact display. The full title goes in a tooltip. */
 export const shortTitle = (text) =>

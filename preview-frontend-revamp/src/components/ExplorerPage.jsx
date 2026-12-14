@@ -13,7 +13,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { useAdPerformance, useAdSetPerformance, useCampaignPerformance } from '../hooks/useDashboardData'
-import { formatCompact, formatMoney, formatNumber, formatPercent, formatRatio } from '../utils/format'
+import { formatCompact, formatMoney, formatNumber, formatPercent, formatRatio, withCurrency } from '../utils/format'
 import './ExplorerPage.css'
 
 const PERIODS = [7, 30, 90]
@@ -193,7 +193,7 @@ export default function ExplorerPage() {
       <div className="explorer-page-heading">
         <div>
           <div className="explorer-title-line">
-            <h1>Performance Explorer</h1>
+            <h1>Performance</h1>
             <span>Entity diagnostics</span>
           </div>
           <p>Reach, engagement and commercial return across campaigns, ad sets and ads.</p>
@@ -219,13 +219,172 @@ export default function ExplorerPage() {
               ),
             )}
           </span>
-          <span className="explorer-sync">
-            <i />
-            {campaignsQuery.isFetching ? 'Updating…' : 'Live data'}
-          </span>
+          {/* Freshness lives in the top bar ("Data synced …"); here only show that a reload is running. */}
+          {campaignsQuery.isFetching && (
+            <span className="explorer-sync" role="status">
+              <i />
+              Updating…
+            </span>
+          )}
         </div>
       </div>
 
+      <section className="explorer-table-section" id="campaigns" aria-label="Performance table">
+        <div className="explorer-table-toolbar">
+          <div className="explorer-tabs" role="tablist" aria-label="Entity types">
+            {ENTITY_TABS.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={entity === key}
+                className={entity === key ? 'active' : ''}
+                onClick={() => {
+                  setEntity(key)
+                  resetPaging()
+                }}
+              >
+                {label} <b>{queries[key].isLoading ? '…' : entities[key].length}</b>
+              </button>
+            ))}
+          </div>
+          <div className="explorer-table-actions">
+            <label className="explorer-search">
+              <Search size={15} />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value)
+                  resetPaging()
+                }}
+                placeholder="Search by name…"
+                aria-label="Search"
+              />
+            </label>
+            <label className="explorer-status">
+              ROAS:{' '}
+              <select
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value)
+                  resetPaging()
+                }}
+                aria-label="Filter by ROAS"
+              >
+                <option value="all">All</option>
+                <option value="above">Above average</option>
+                <option value="below">Below average</option>
+              </select>
+              <ChevronDown size={13} />
+            </label>
+            <button className="explorer-export" onClick={exportCsv} disabled={!rows.length}>
+              <Download size={14} />
+              {selected.length ? `Export ${selected.length} selected` : 'Export CSV'}
+            </button>
+          </div>
+        </div>
+        <div className="explorer-table-scroll">
+          <table className="explorer-table">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all rows on this page"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                  />
+                </th>
+                <th scope="col">Name</th>
+                <th scope="col">{entity === 'campaigns' ? 'Objective' : 'Campaign'}</th>
+                <th scope="col">Funnel stage</th>
+                <th scope="col">{withCurrency('Spend')}</th>
+                <th scope="col">{withCurrency('Revenue')}</th>
+                <th scope="col">Purchases</th>
+                <th scope="col">ROAS</th>
+                <th scope="col">CPA</th>
+                <th scope="col">CTR</th>
+                <th scope="col">Assessment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.map((row) => (
+                <tr key={row.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${row.name}`}
+                      checked={selected.includes(row.id)}
+                      onChange={() => toggleRow(row.id)}
+                    />
+                  </td>
+                  <th scope="row" title={row.name}>
+                    <span className="explorer-campaign-dot" />
+                    {row.name || row.id}
+                  </th>
+                  <td>{entity === 'campaigns' ? titleCase(row.objective) || '—' : row.campaign_name || '—'}</td>
+                  <td>
+                    <span className="explorer-stage">{titleCase(row.funnel_stage) || 'Unknown'}</span>
+                  </td>
+                  <td>{formatNumber(row.spend)}</td>
+                  <td>{formatNumber(row.revenue)}</td>
+                  <td>{formatNumber(row.purchases)}</td>
+                  <td className="explorer-roas-value">{formatRatio(row.roas)}</td>
+                  <td>{row.cpa != null ? formatMoney(row.cpa) : '—'}</td>
+                  <td>{formatPercent(row.ctr, 2)}</td>
+                  <td>
+                    {row.assessment_summary ? (
+                      <span className="explorer-assessment" title={row.assessment_summary}>
+                        {row.action || row.assessment_summary.split(/[.:]/)[0]}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!pageRows.length && (
+            <p className="explorer-no-results">
+              {queries[entity].isLoading
+                ? 'Loading…'
+                : queries[entity].isError
+                  ? 'This data could not be loaded.'
+                  : source.length
+                    ? 'Nothing matches your filters.'
+                    : 'No activity in this period.'}
+            </p>
+          )}
+        </div>
+        <div className="explorer-table-footer">
+          <span>
+            {loading
+              ? 'Loading…'
+              : `Showing ${pageRows.length ? currentPage * PAGE_SIZE + 1 : 0}–${currentPage * PAGE_SIZE + pageRows.length} of ${rows.length}`}
+          </span>
+          <span className="explorer-pagination">
+            <button
+              type="button"
+              aria-label="Previous page"
+              onClick={() => setPage(currentPage - 1)}
+              disabled={currentPage === 0}
+            >
+              <ChevronLeft size={14} />
+            </button>
+            {currentPage + 1} / {pageCount}
+            <button
+              type="button"
+              aria-label="Next page"
+              onClick={() => setPage(currentPage + 1)}
+              disabled={currentPage >= pageCount - 1}
+            >
+              <ChevronRight size={14} />
+            </button>
+          </span>
+        </div>
+      </section>
       <section className="explorer-visual-section" aria-labelledby="explorer-visual-title">
         <div className="explorer-visual-heading">
           <span className="explorer-visual-icon">
@@ -420,162 +579,6 @@ export default function ExplorerPage() {
         </div>
       </section>
 
-      <section className="explorer-table-section" id="campaigns" aria-label="Performance table">
-        <div className="explorer-table-toolbar">
-          <div className="explorer-tabs" role="tablist" aria-label="Entity types">
-            {ENTITY_TABS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={entity === key}
-                className={entity === key ? 'active' : ''}
-                onClick={() => {
-                  setEntity(key)
-                  resetPaging()
-                }}
-              >
-                {label} <b>{queries[key].isLoading ? '…' : entities[key].length}</b>
-              </button>
-            ))}
-          </div>
-          <div className="explorer-table-actions">
-            <label className="explorer-search">
-              <Search size={15} />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value)
-                  resetPaging()
-                }}
-                placeholder="Search by name…"
-                aria-label="Search"
-              />
-            </label>
-            <label className="explorer-status">
-              ROAS:{' '}
-              <select
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value)
-                  resetPaging()
-                }}
-                aria-label="Filter by ROAS"
-              >
-                <option value="all">All</option>
-                <option value="above">Above average</option>
-                <option value="below">Below average</option>
-              </select>
-              <ChevronDown size={13} />
-            </label>
-            <button className="explorer-export" onClick={exportCsv} disabled={!rows.length}>
-              <Download size={14} />
-              {selected.length ? `Export ${selected.length} selected` : 'Export CSV'}
-            </button>
-          </div>
-        </div>
-        <div className="explorer-table-scroll">
-          <table className="explorer-table">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all rows on this page"
-                    checked={allSelected}
-                    onChange={toggleAll}
-                  />
-                </th>
-                <th scope="col">Name</th>
-                <th scope="col">{entity === 'campaigns' ? 'Objective' : 'Campaign'}</th>
-                <th scope="col">Funnel stage</th>
-                <th scope="col">Spend (AED)</th>
-                <th scope="col">Revenue (AED)</th>
-                <th scope="col">Purchases</th>
-                <th scope="col">ROAS</th>
-                <th scope="col">CPA</th>
-                <th scope="col">CTR</th>
-                <th scope="col">Assessment</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pageRows.map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${row.name}`}
-                      checked={selected.includes(row.id)}
-                      onChange={() => toggleRow(row.id)}
-                    />
-                  </td>
-                  <th scope="row" title={row.name}>
-                    <span className="explorer-campaign-dot" />
-                    {row.name || row.id}
-                  </th>
-                  <td>{entity === 'campaigns' ? titleCase(row.objective) || '—' : row.campaign_name || '—'}</td>
-                  <td>
-                    <span className="explorer-stage">{titleCase(row.funnel_stage) || 'Unknown'}</span>
-                  </td>
-                  <td>{formatNumber(row.spend)}</td>
-                  <td>{formatNumber(row.revenue)}</td>
-                  <td>{formatNumber(row.purchases)}</td>
-                  <td className="explorer-roas-value">{formatRatio(row.roas)}</td>
-                  <td>{row.cpa != null ? formatMoney(row.cpa) : '—'}</td>
-                  <td>{formatPercent(row.ctr, 2)}</td>
-                  <td>
-                    {row.assessment_summary ? (
-                      <span className="explorer-assessment" title={row.assessment_summary}>
-                        {row.action || row.assessment_summary.split(/[.:]/)[0]}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!pageRows.length && (
-            <p className="explorer-no-results">
-              {queries[entity].isLoading
-                ? 'Loading…'
-                : queries[entity].isError
-                  ? 'This data could not be loaded.'
-                  : source.length
-                    ? 'Nothing matches your filters.'
-                    : 'No activity in this period.'}
-            </p>
-          )}
-        </div>
-        <div className="explorer-table-footer">
-          <span>
-            {loading
-              ? 'Loading…'
-              : `Showing ${pageRows.length ? currentPage * PAGE_SIZE + 1 : 0}–${currentPage * PAGE_SIZE + pageRows.length} of ${rows.length}`}
-          </span>
-          <span className="explorer-pagination">
-            <button
-              type="button"
-              aria-label="Previous page"
-              onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage === 0}
-            >
-              <ChevronLeft size={14} />
-            </button>
-            {currentPage + 1} / {pageCount}
-            <button
-              type="button"
-              aria-label="Next page"
-              onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage >= pageCount - 1}
-            >
-              <ChevronRight size={14} />
-            </button>
-          </span>
-        </div>
-      </section>
       <footer className="explorer-footer">
         <span>© {YEAR} AIGENTZ</span>
         <span>Live account data</span>

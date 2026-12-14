@@ -4,7 +4,7 @@
   grid-template-columns: minmax(420px, 46%) minmax(0, 54%);
   background: #fff;
   color: #102038;
-  font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 .login-form-side {
   display: grid;

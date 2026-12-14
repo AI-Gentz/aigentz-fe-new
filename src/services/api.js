@@ -564,12 +564,16 @@ export const agentAPI = {
         localStorage.removeItem('ascend_agent_session_id');
     },
 
-    chatWithAgent: async (query, signal) => {
+    // platform: 'meta' | 'google' | 'all' (every connected platform). accountId is a Meta
+    // ad account and is ignored for 'google'.
+    chatWithAgent: async (query, signal, { platform = 'meta', accountId } = {}) => {
         try {
             const sessionId = _getSessionId();
             const response = await agentApi.post('/chat', {
                 query,
-                session_id: sessionId
+                session_id: sessionId,
+                platform,
+                ...(accountId && platform !== 'google' ? { account_id: accountId } : {})
             }, { signal });
             return response.data;
         } catch (error) {

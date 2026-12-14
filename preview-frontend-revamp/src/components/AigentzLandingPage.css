@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 .ax-page {
   --ax-blue: var(--brand-blue);
   --ax-blue-hover: #164f8e;
@@ -23,7 +21,7 @@
   cursor: pointer;
 }
 .ax-page :focus-visible {
-  outline: 3px solid var(--brand-blue-light);
+  outline: 3px solid var(--brand-blue);
   outline-offset: 3px;
 }
 .ax-container {
@@ -77,7 +75,7 @@
   border-radius: 5px;
   background: #ffffff1b;
   color: #e9f4ff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -95,7 +93,7 @@
   border-radius: 5px;
   background: transparent;
   color: #475467;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ax-style-switch button[aria-pressed='true'] {
   background: #fff;
@@ -148,7 +146,7 @@
 .ax-small-label {
   margin: 0 0 10px;
   color: #475467;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .ax-thread {
@@ -179,13 +177,13 @@
 }
 .ax-thread span {
   overflow: hidden;
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ax-thread small {
   color: #667085;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ax-preview-chat {
@@ -218,7 +216,7 @@
   display: block;
   margin-top: 7px;
   color: #667085;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ax-answer {
   display: flex;
@@ -316,7 +314,7 @@
   border-radius: 5px;
   background: var(--brand-wash);
   color: var(--brand-blue);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .ax-action-card {
@@ -335,7 +333,7 @@
 .ax-action-meta span {
   padding: 3px 5px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -354,7 +352,7 @@
 .ax-action-meta small {
   overflow: hidden;
   color: #667085;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -366,7 +364,7 @@
 .ax-action-card p {
   margin: 0;
   color: var(--ax-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 .ax-action-card > a {
@@ -380,7 +378,7 @@
   border: 1px solid #cfd8e5;
   border-radius: 5px;
   color: #344054;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .ax-action-card > a:hover {
@@ -399,7 +397,7 @@
   margin-top: auto;
   padding-top: 12px;
   color: var(--ax-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .ax-mobile-tabs {
   display: none;
@@ -463,12 +461,12 @@
     display: none;
   }
   .ax-sync {
-    font-size: 10px;
+    font-size: 12px;
   }
   .ax-expand {
     min-height: 33px;
     padding: 0 7px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .ax-expand svg {
     display: none;
@@ -613,7 +611,7 @@
     display: block;
   }
   .ax-page .ax-expand {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -664,7 +662,7 @@
 .ax-actions-empty {
   margin: 4px 2px 10px;
   color: var(--ax-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .ax-link-button {
@@ -834,4 +832,666 @@
   .ax-spin {
     animation: none;
   }
+}
+
+/* ── Floating toolbar ──────────────────────────────────────── */
+.ax-preview.is-fullscreen {
+  background: #f8fafc;
+}
+.ax-preview.is-fullscreen .ax-preview-toolbar {
+  position: relative;
+  z-index: 3;
+  margin: 12px 12px 10px;
+  border: 1px solid #3e6ea6;
+  border-radius: 16px;
+  /* Lighter blue with a soft sheen; the right end stays dark enough for white text (≥4.5:1). */
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
+    linear-gradient(120deg, #1f4c82 0%, #2a62a3 55%, #336fb2 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 10px 28px rgba(31, 76, 130, 0.22);
+}
+.ax-preview.is-fullscreen .ax-expand {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.08);
+}
+.ax-preview.is-fullscreen .ax-expand:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.ax-preview.is-fullscreen .ax-preview-chat {
+  background: #fff;
+}
+@media (max-width: 700px) {
+  .ax-preview.is-fullscreen .ax-preview-toolbar {
+    margin: 8px 8px 6px;
+    border-radius: 14px;
+  }
+}
+/* Side panels and the chat as rounded cards (tablet and desktop) */
+@media (min-width: 701px) {
+  .ax-preview.is-fullscreen {
+    background: #f1f4f9;
+  }
+  .ax-preview.is-fullscreen .ax-preview-grid {
+    gap: 10px;
+    padding: 0 12px 12px;
+  }
+  .ax-preview.is-fullscreen .ax-preview-history,
+  .ax-preview.is-fullscreen .ax-preview-actions,
+  .ax-preview.is-fullscreen .ax-preview-chat {
+    border: 1px solid #e3e9f1;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  }
+  .ax-preview.is-fullscreen .ax-preview-history,
+  .ax-preview.is-fullscreen .ax-preview-actions {
+    background: #fbfcfe;
+  }
+}
+
+/* ── Composer ──────────────────────────────────────────────── */
+.ax-page .ax-preview-input {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 0;
+  margin-top: 16px;
+  padding: 12px 12px 10px 16px;
+  border: 1px solid #d5dde8;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 8px 24px rgba(16, 38, 66, 0.07);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.ax-page .ax-preview-input:hover {
+  border-color: #bccbdd;
+}
+.ax-page .ax-preview-input:focus-within {
+  border-color: var(--brand-blue-light);
+  box-shadow:
+    0 0 0 4px var(--brand-wash),
+    0 8px 24px rgba(16, 38, 66, 0.08);
+}
+.ax-page .ax-preview-input textarea {
+  min-height: 28px;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+/* The whole composer shows the focus ring, so the field inside it does not draw a second one. */
+.ax-page .ax-preview-input textarea:focus-visible {
+  outline: none;
+}
+.ax-page .ax-preview-input textarea::placeholder {
+  color: #667085;
+}
+.ax-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ax-composer-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ax-page .ax-input-send {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.ax-input-send:not(:disabled):hover {
+  background: var(--ax-blue-hover);
+}
+.ax-composer-hint {
+  margin: 8px 0 0;
+  color: #667085;
+  font-size: 12px;
+  text-align: center;
+}
+.ax-composer-hint kbd {
+  padding: 1px 5px;
+  border: 1px solid #e4e7ec;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #fff;
+  color: #475467;
+  font: inherit;
+  font-size: 12px;
+}
+
+/* Dropdown chips inside the composer */
+.ax-menu {
+  position: relative;
+}
+.ax-page .ax-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px 0 10px;
+  border: 1px solid #e4e9f0;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.ax-page .ax-chip:hover {
+  border-color: #d5dde8;
+  background: #eef3f9;
+}
+.ax-page .ax-chip.is-open {
+  border-color: #bdd3f2;
+  background: #eaf2ff;
+  color: var(--ax-blue);
+}
+.ax-page .ax-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ax-chip svg {
+  color: #667085;
+}
+.ax-chip-caret {
+  transition: transform 150ms ease;
+}
+.ax-chip.is-open .ax-chip-caret {
+  transform: rotate(180deg);
+}
+.ax-chip-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.ax-menu-list {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  min-width: 250px;
+  padding: 6px;
+  border: 1px solid #e4e7ec;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 2px 6px rgba(16, 24, 40, 0.06),
+    0 18px 40px rgba(16, 24, 40, 0.16);
+  transform-origin: bottom left;
+  animation: ax-menu-in 160ms var(--ease-enter, ease-out) backwards;
+}
+@keyframes ax-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+.ax-menu-title {
+  padding: 6px 10px 4px;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.ax-page .ax-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #344054;
+  text-align: left;
+}
+.ax-page .ax-menu-item:hover,
+.ax-page .ax-menu-item:focus-visible {
+  background: #f2f6fb;
+  outline: none;
+}
+.ax-menu-text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.ax-menu-text strong {
+  color: var(--ax-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ax-menu-item[aria-checked='true'] .ax-menu-text strong {
+  color: var(--ax-blue);
+}
+.ax-menu-text small {
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.ax-menu-check {
+  flex: none;
+  color: var(--ax-blue);
+}
+@media (max-width: 700px) {
+  .ax-composer-hint {
+    display: none;
+  }
+  .ax-menu-list {
+    min-width: 220px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-menu-list {
+    animation: none;
+  }
+  .ax-chip-caret {
+    transition: none;
+  }
+}
+
+/* Divider shown in the chat when the platform is switched mid-conversation */
+.ax-switch-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ax-switch-note::before,
+.ax-switch-note::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e4e7ec;
+}
+.ax-switch-note span {
+  padding: 3px 10px;
+  border: 1px solid #e4e7ec;
+  border-radius: 999px;
+  background: #f8fafc;
+}
+
+/* Top row: the logo in its own rounded card above the history panel, the bar beside it */
+.ax-preview.is-fullscreen .ax-topline {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin: 12px 12px 10px;
+}
+.ax-preview.is-fullscreen .ax-topline .ax-preview-toolbar {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.ax-brand-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 260px;
+  padding: 0 16px;
+  border: 1px solid #e3e9f1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 10px 28px rgba(31, 76, 130, 0.1);
+}
+.ax-brand-box .ax-logo {
+  width: 124px;
+  filter: none;
+}
+@media (min-width: 701px) and (max-width: 1020px) {
+  .ax-brand-box {
+    width: 220px;
+  }
+}
+@media (max-width: 700px) {
+  .ax-preview.is-fullscreen .ax-topline {
+    gap: 6px;
+    margin: 8px 8px 6px;
+  }
+  .ax-brand-box {
+    width: auto;
+    padding: 0 12px;
+    border-radius: 14px;
+  }
+  .ax-brand-box .ax-logo {
+    width: 84px;
+  }
+}
+
+/* Messages fill the column but never widen it: wide tables scroll inside their own box */
+.ax-preview-messages {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ax-question {
+  max-width: min(440px, 100%);
+  min-width: 0;
+}
+.ax-question > div {
+  overflow-wrap: anywhere;
+}
+
+/* Errors read as errors and carry their next step */
+.ax-answer-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #f4c7d2;
+  border-radius: 10px;
+  background: #fff5f7;
+  color: #8f1230;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ax-answer-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ax-page .ax-answer-tool.is-primary {
+  border-color: #c7dbf0;
+  background: #eef5fc;
+  color: var(--brand-blue);
+  font-weight: 600;
+}
+.ax-page .ax-answer-tool.is-primary:hover {
+  background: #e2eefa;
+}
+
+/* Answers stay readable on phones; touch targets are finger-sized on touch screens */
+@media (max-width: 700px) {
+  .ax-question > div,
+  .ax-answer p,
+  .ax-markdown li {
+    font-size: 14px;
+  }
+}
+@media (pointer: coarse) {
+  .ax-chip {
+    min-height: 40px;
+  }
+  .ax-page .ax-answer-tool {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+}
+
+/* Left column on tablet and desktop: "New chat" in its own card above the thread list */
+.ax-history-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+@media (min-width: 701px) {
+  .ax-preview.is-fullscreen .ax-preview-history {
+    gap: 10px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .ax-new-chat-card,
+  .ax-history-card {
+    border: 1px solid #e3e9f1;
+    border-radius: 16px;
+    background: #fbfcfe;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  }
+  .ax-new-chat-card {
+    flex: none;
+    padding: 12px;
+  }
+  .ax-new-chat-card .ax-new-chat {
+    min-height: 40px;
+    margin: 0;
+    border-color: transparent;
+    border-radius: 10px;
+    background: var(--brand-blue);
+    color: #fff;
+    font-size: 13px;
+  }
+  .ax-new-chat-card .ax-new-chat:hover {
+    border-color: transparent;
+    background: #15528f;
+  }
+  .ax-history-card {
+    flex: 1;
+    padding: 16px 18px;
+    overflow-y: auto;
+  }
+}
+
+/* Account and platform stay visible at every width; long names truncate */
+.ax-scope-platform {
+  flex: none;
+  color: #d6e6f7;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ax-preview-identity {
+  min-width: 0;
+  gap: 6px;
+}
+.ax-preview.is-fullscreen .ax-account {
+  display: inline-block;
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 700px) {
+  .ax-preview.is-fullscreen .ax-account {
+    max-width: 120px;
+    font-size: 12px;
+  }
+}
+/* Phones: the composer chip already names the platform, so the bar gives the account the room */
+@media (max-width: 700px) {
+  .ax-scope-platform {
+    display: none;
+  }
+  .ax-preview.is-fullscreen .ax-account {
+    max-width: 150px;
+  }
+}
+
+/* Top bar: flat dark navy, the same as the dashboard's summary card */
+.ax-preview.is-fullscreen .ax-preview-toolbar {
+  border-color: #102642;
+  background: #102642;
+  box-shadow: 0 8px 24px rgba(16, 38, 66, 0.16);
+}
+/* Text for screen readers only */
+.ax-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ax-chip-icon {
+  flex: none;
+  color: var(--brand-blue);
+}
+
+/* Past chats: link rows with rename/delete, search above */
+.ax-thread-search {
+  width: 100%;
+  min-height: 34px;
+  margin: 0 0 10px;
+  padding: 0 10px;
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ax-ink);
+  font: inherit;
+  font-size: 12px;
+}
+.ax-thread-search:focus-visible {
+  border-color: var(--brand-blue);
+  outline: none;
+}
+.ax-thread-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.ax-thread-row:hover,
+.ax-thread-row:focus-within,
+.ax-thread-row.is-selected {
+  background: #fff;
+}
+.ax-thread-row.is-selected {
+  border-color: #bdd3f2;
+}
+.ax-page .ax-thread {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: none;
+}
+.ax-thread-tools {
+  display: flex;
+  gap: 2px;
+  padding-right: 6px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.ax-thread-row:hover .ax-thread-tools,
+.ax-thread-row:focus-within .ax-thread-tools,
+.ax-thread-row.is-selected .ax-thread-tools {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ax-thread-tools {
+    opacity: 1;
+  }
+}
+.ax-thread-tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #667085;
+}
+.ax-thread-tool:hover {
+  background: #eef2f6;
+  color: var(--ax-ink);
+}
+.ax-thread-tool.is-danger:hover {
+  background: #fff1f3;
+  color: #b42318;
+}
+.ax-thread-row.is-editing,
+.ax-thread-row.is-confirm {
+  padding: 6px;
+  border-color: #bdd3f2;
+  background: #fff;
+}
+.ax-thread-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #d5dde8;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+.ax-thread-confirm {
+  flex: 1;
+  color: var(--ax-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ax-thread-confirm-yes,
+.ax-thread-confirm-no {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ax-page .ax-thread-confirm-yes {
+  border: 0;
+  background: #b42318;
+  color: #fff;
+}
+.ax-page .ax-thread-confirm-no {
+  border: 1px solid #d5dde8;
+  background: #fff;
+  color: var(--ax-ink);
+}
+@media (pointer: coarse) {
+  .ax-thread-tool {
+    width: 40px;
+    height: 40px;
+  }
+}
+/* Rename/delete float over the row's right edge, so titles use the full width until hover */
+.ax-thread-tools {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: -12px 0 12px #fff;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.ax-thread-row:hover .ax-thread-tools,
+.ax-thread-row:focus-within .ax-thread-tools {
+  pointer-events: auto;
+}
+.ax-thread-row.is-selected:not(:hover):not(:focus-within) .ax-thread-tools {
+  opacity: 0;
+}
+@media (hover: none) {
+  .ax-thread-tools {
+    pointer-events: auto;
+  }
+  .ax-page .ax-thread {
+    padding-right: 96px;
+  }
+}
+.ax-page .ax-thread-confirm-yes,
+.ax-page .ax-thread-confirm-no {
+  font-size: 12px;
 }

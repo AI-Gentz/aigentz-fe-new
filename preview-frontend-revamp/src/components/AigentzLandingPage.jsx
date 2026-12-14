@@ -6,6 +6,8 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  CircleAlert,
+  Layers,
   Copy,
   LayoutDashboard,
   LoaderCircle,
@@ -14,15 +16,18 @@ import {
   MessageSquarePlus,
   RotateCcw,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Square,
 } from 'lucide-react'
 import BrandLogo from './BrandLogo'
+import ComposerMenu from './ComposerMenu'
+import ThreadItem from './ThreadItem'
 import { useAuth } from '../context/AuthContext'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useExplanationPreferences } from '../hooks/useExplanationPreferences'
 import { API_ORIGIN, analyticsAPI, conversationAPI, redirectToLogin, refreshAccessToken } from '../services/api'
-import { getActiveAccountId, setActiveAccountId } from '../services/session'
+import { getActiveAccountId, getChatPlatform, setActiveAccountId, setChatPlatform } from '../services/session'
 import './AigentzLandingPage.css'
 
 const STARTERS = [
@@ -50,6 +55,72 @@ const dayLabel = (value) => {
 }
 
 const toolLabel = (name) => String(name || 'analysis').replaceAll('_', ' ')
+
+const META_BLUE = '#0866ff'
+const GOOGLE_DOT = 'conic-gradient(#4285f4 0 25%, #ea4335 0 50%, #fbbc04 0 75%, #34a853 0)'
+
+const PLATFORM_OPTIONS = [
+  {
+    value: 'all',
+    label: 'All platforms',
+    hint: 'Every connected ad platform together',
+    icon: Layers,
+  },
+  { value: 'meta', label: 'Meta', hint: 'Facebook and Instagram ads only', dot: META_BLUE },
+  { value: 'google', label: 'Google Ads', hint: 'Search, Shopping and Performance Max only', dot: GOOGLE_DOT },
+]
+
+const STYLE_OPTIONS = [
+  { value: 'simple', label: 'Simple', hint: 'Short answers in plain language' },
+  { value: 'technical', label: 'Detailed', hint: 'Full analysis with the numbers' },
+]
+
+const PLACEHOLDERS = {
+  all: 'Ask about all your ad platforms…',
+  meta: 'Ask about your Meta campaigns…',
+  google: 'Ask about your Google Ads campaigns…',
+}
+
+/** An error that says whether retrying can help and, when it can't, what to do instead. */
+class ChatError extends Error {
+  constructor(message, { retryable = true, action = null } = {}) {
+    super(message)
+    this.retryable = retryable
+    this.action = action
+  }
+}
+
+/** Turns a refused chat into plain words and a next step. Known account problems are not retryable. */
+const chatError = async (response, platform) => {
+  if (response.status === 429)
+    return new ChatError('Too many requests right now. Wait a moment, then send your question again.')
+  let code = ''
+  let message = ''
+  try {
+    const detail = (await response.json())?.detail
+    code = typeof detail === 'object' && detail ? detail.code || '' : ''
+    message = typeof detail === 'string' ? detail : detail?.message || ''
+  } catch {
+    // Not JSON: fall through to the generic message.
+  }
+  if (code === 'META_CONNECTION_REQUIRED')
+    return new ChatError(
+      'There is no Meta ad account linked to your login yet. Ask your admin to connect one' +
+        (platform === 'google' ? '.' : ', or ask about Google Ads for now.'),
+      {
+        retryable: false,
+        action: platform === 'google' ? null : { label: 'Ask Google Ads instead', platform: 'google' },
+      },
+    )
+  if (code === 'ACCOUNT_ACCESS_DENIED')
+    return new ChatError('You do not have access to this ad account. Pick another account at the top of the page.', {
+      retryable: false,
+    })
+  if (code === 'ACCOUNT_SELECTION_REQUIRED')
+    return new ChatError('Choose an ad account at the top of the page, then send your question again.')
+  if (message) return new ChatError(message, { retryable: response.status >= 500 })
+  return new ChatError(`The assistant could not answer (error ${response.status}). Please try again.`)
+}
 
 const confidenceTone = (value) => {
   const level = String(value || '').toLowerCase()
@@ -144,7 +215,7 @@ function CopyAnswer({ text }) {
   )
 }
 
-function Answer({ message, onRetry }) {
+function Answer({ message, onRetry, onAction }) {
   const finished = message.done && !message.status
   return (
     <div className={`ax-answer${message.live ? ' is-live' : ''}`}>
@@ -168,14 +239,20 @@ function Answer({ message, onRetry }) {
         ))}
         {message.error && (
           <p className="ax-answer-error" role="alert">
-            {message.error}
+            <CircleAlert size={15} aria-hidden="true" />
+            <span>{message.error}</span>
           </p>
         )}
         {finished && (message.text || message.error || message.stopped) && (
           <div className="ax-answer-tools">
             {message.stopped && <span className="ax-answer-stopped">Stopped</span>}
             {message.text && <CopyAnswer text={message.text} />}
-            {(message.error || message.stopped) && message.query && onRetry && (
+            {message.error && message.errorAction && message.query && onAction && (
+              <button type="button" className="ax-answer-tool is-primary" onClick={() => onAction(message)}>
+                <span>{message.errorAction.label}</span>
+              </button>
+            )}
+            {(message.stopped || (message.error && message.retryable !== false)) && message.query && onRetry && (
               <button type="button" className="ax-answer-tool" onClick={() => onRetry(message.query)}>
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>Try again</span>
@@ -196,6 +273,7 @@ function AssistantChat() {
 
   const [accounts, setAccounts] = useState([])
   const [accountId, setAccountId] = useState(() => getActiveAccountId())
+  const [chatPlatform, setChatPlatformState] = useState(() => getChatPlatform())
   const [conversations, setConversations] = useState([])
   const [conversationsState, setConversationsState] = useState('loading')
   const [messages, setMessages] = useState([])
@@ -387,9 +465,31 @@ function AssistantChat() {
     inputRef.current?.focus()
   }
 
-  const openConversation = (conversation) => {
-    setTab('chat')
-    if (conversation.id !== routeConversationId) navigate(`/chat/${encodeURIComponent(conversation.id)}`)
+  const [threadQuery, setThreadQuery] = useState('')
+  const visibleConversations = threadQuery.trim()
+    ? conversations.filter((conversation) =>
+        (conversation.title || '').toLowerCase().includes(threadQuery.trim().toLowerCase()),
+      )
+    : conversations
+
+  // Rename shows at once; if the server refuses, the list is reloaded to the saved names.
+  const renameConversation = async (conversation, title) => {
+    setConversations((current) => current.map((item) => (item.id === conversation.id ? { ...item, title } : item)))
+    try {
+      await conversationAPI.rename(conversation.id, accountId, title)
+    } catch {
+      loadConversations()
+    }
+  }
+
+  const deleteConversation = async (conversation) => {
+    setConversations((current) => current.filter((item) => item.id !== conversation.id))
+    if (conversation.id === routeConversationId) startNewChat()
+    try {
+      await conversationAPI.delete(conversation.id, accountId)
+    } catch {
+      loadConversations()
+    }
   }
 
   const changeAccount = (event) => {
@@ -398,13 +498,38 @@ function AssistantChat() {
     startNewChat()
   }
 
+  // The assistant keeps one working session per set of accounts, so a new scope starts a new chat.
+  const changePlatform = (platform) => {
+    if (platform === chatPlatform) return
+    setChatPlatform(platform)
+    setChatPlatformState(platform)
+    // Stay in the same chat. The assistant keeps a separate memory per platform choice, so mark
+    // the switch: answers after this line don't recall what was said under the previous platform.
+    if (messages.length) {
+      messageCounterRef.current += 1
+      const label = PLATFORM_OPTIONS.find((option) => option.value === platform)?.label || platform
+      setMessages((current) => [
+        ...current,
+        { id: `switch-${messageCounterRef.current}`, role: 'notice', text: `Switched to ${label}` },
+      ])
+    }
+  }
+
+  // An error's suggested next step, e.g. switch to Google Ads and ask the same question there.
+  const runErrorAction = (message) => {
+    const { platform } = message.errorAction || {}
+    if (!platform) return
+    changePlatform(platform)
+    send(message.query, platform)
+  }
+
   const handleLogout = async () => {
     stopStream()
     await logout()
     navigate('/login')
   }
 
-  const send = async (text) => {
+  const send = async (text, platform = chatPlatform) => {
     const query = text.trim()
     if (!query || busyRef.current || loadingConversation) return
     busyRef.current = true
@@ -467,13 +592,23 @@ function AssistantChat() {
         navigate(`/chat/${encodeURIComponent(conversation.id)}`, { replace: true })
       }
 
+      // account_id is a Meta account, so it is sent only for Meta or All platforms, and only when it is one of
+      // the user's accounts (the stored default may belong to nobody); otherwise the server picks.
+      const metaAccount =
+        platform !== 'google' && accounts.some((account) => account.id === accountId) ? accountId : undefined
       const requestChat = () => {
         const token = sessionStorage.getItem('access_token')
         return fetch(`${API_ORIGIN}/api/agent/chat`, {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ query, session_id: threadIdRef.current || conversationId, ...preferenceFields }),
+          body: JSON.stringify({
+            query,
+            session_id: threadIdRef.current || conversationId,
+            platform,
+            ...(metaAccount ? { account_id: metaAccount } : {}),
+            ...preferenceFields,
+          }),
           signal: controller.signal,
         })
       }
@@ -487,13 +622,7 @@ function AssistantChat() {
         }
         response = await requestChat()
       }
-      if (!response.ok) {
-        throw new Error(
-          response.status === 429
-            ? 'Too many requests right now. Wait a moment, then send your question again.'
-            : `The assistant could not answer (error ${response.status}). Please try again.`,
-        )
-      }
+      if (!response.ok) throw await chatError(response, platform)
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
@@ -525,8 +654,11 @@ function AssistantChat() {
       if (!live.text && !live.tables.length && !live.error) live.error = 'No answer came back. Please try again.'
     } catch (error) {
       if (controller.userStopped) live.stopped = true
-      else if (error.name !== 'AbortError')
+      else if (error.name !== 'AbortError') {
         live.error = error.message || 'The assistant could not be reached. Please try again.'
+        live.retryable = error.retryable !== false
+        live.errorAction = error.action || null
+      }
     } finally {
       if (controller.userStopped) {
         live.stopped = true
@@ -562,53 +694,43 @@ function AssistantChat() {
     <section className="ax-preview-section" aria-label="AIGENTZ assistant">
       <div className="ax-container">
         <main className="ax-preview is-fullscreen" aria-label="AIGENTZ chat">
-          <div className="ax-preview-toolbar">
-            <div className="ax-preview-identity">
-              <BrandLogo className="ax-logo" />
-              {accounts.length > 1 ? (
-                <select
-                  className="ax-account ax-account-select"
-                  value={accountId}
-                  onChange={changeAccount}
-                  disabled={streaming}
-                  aria-label="Ad account"
-                >
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name || account.id}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className="ax-account">{accountName || accountId}</span>
-              )}
-              {streaming && <span className="ax-sync">Analyzing…</span>}
-            </div>
-            <div className="ax-preview-tools">
-              <Link to="/dashboard" className="ax-expand" aria-label="Dashboard">
-                <LayoutDashboard size={15} />
-                <span>Dashboard</span>
-              </Link>
-              <button type="button" className="ax-expand" aria-label="Log out" onClick={handleLogout}>
-                <LogOut size={15} />
-                <span>Log out</span>
-              </button>
-              <div className="ax-style-switch" role="group" aria-label="Answer style">
-                <button
-                  type="button"
-                  aria-pressed={simpleStyle}
-                  disabled={preferences.saving}
-                  onClick={() => changeStyle('simple')}
-                >
-                  Simple
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!simpleStyle}
-                  disabled={preferences.saving}
-                  onClick={() => changeStyle('technical')}
-                >
-                  Detailed
+          <h1 className="ax-visually-hidden">AIGENTZ chat</h1>
+          <div className="ax-topline">
+            <Link to="/" className="ax-brand-box" aria-label="AIGENTZ chat home">
+              <BrandLogo className="ax-logo" variant="wordmark" />
+            </Link>
+            <div className="ax-preview-toolbar">
+              <div className="ax-preview-identity">
+                {accounts.length > 1 ? (
+                  <select
+                    className="ax-account ax-account-select"
+                    value={accountId}
+                    onChange={changeAccount}
+                    disabled={streaming}
+                    aria-label="Ad account"
+                  >
+                    {accounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name || account.id}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="ax-account">{accountName || accountId}</span>
+                )}
+                <span className="ax-scope-platform">
+                  · {PLATFORM_OPTIONS.find((option) => option.value === chatPlatform)?.label}
+                </span>
+                {streaming && <span className="ax-sync">Analyzing…</span>}
+              </div>
+              <div className="ax-preview-tools">
+                <Link to="/dashboard" className="ax-expand" aria-label="Dashboard">
+                  <LayoutDashboard size={15} />
+                  <span>Dashboard</span>
+                </Link>
+                <button type="button" className="ax-expand" aria-label="Log out" onClick={handleLogout}>
+                  <LogOut size={15} />
+                  <span>Log out</span>
                 </button>
               </div>
             </div>
@@ -626,48 +748,57 @@ function AssistantChat() {
           </div>
           <div className="ax-preview-grid">
             <aside className={`ax-preview-history${tab === 'history' ? ' is-active' : ''}`} aria-label="Conversations">
-              <button type="button" className="ax-new-chat" onClick={startNewChat}>
-                <MessageSquarePlus size={15} />
-                New chat
-              </button>
-              <div className="ax-small-label">Recent threads</div>
-              {conversationsState === 'loading' && <p className="ax-history-note">Loading conversations…</p>}
-              {conversationsState === 'error' && (
-                <p className="ax-history-note">
-                  Conversations could not be loaded.{' '}
-                  <button type="button" className="ax-link-button" onClick={() => loadConversations()}>
-                    Try again
-                  </button>
-                </p>
-              )}
-              {conversationsState === 'ready' && !conversations.length && (
-                <p className="ax-history-note">Your conversations will appear here.</p>
-              )}
-              {conversations.map((conversation) => (
-                <button
-                  className={`ax-thread${conversation.id === routeConversationId ? ' is-selected' : ''}`}
-                  key={conversation.id}
-                  type="button"
-                  aria-current={conversation.id === routeConversationId ? 'page' : undefined}
-                  onClick={() => openConversation(conversation)}
-                >
-                  <strong>{conversation.title || 'Untitled conversation'}</strong>
-                  <span>
-                    {conversation.message_count ? `${conversation.message_count} messages` : 'New conversation'}
-                  </span>
-                  <small>{dayLabel(conversation.updated_at || conversation.created_at)}</small>
+              <div className="ax-new-chat-card">
+                <button type="button" className="ax-new-chat" onClick={startNewChat}>
+                  <MessageSquarePlus size={15} />
+                  New chat
                 </button>
-              ))}
+              </div>
+              <div className="ax-history-card">
+                <div className="ax-small-label">Recent threads</div>
+                {conversationsState === 'loading' && <p className="ax-history-note">Loading conversations…</p>}
+                {conversationsState === 'error' && (
+                  <p className="ax-history-note">
+                    Conversations could not be loaded.{' '}
+                    <button type="button" className="ax-link-button" onClick={() => loadConversations()}>
+                      Try again
+                    </button>
+                  </p>
+                )}
+                {conversationsState === 'ready' && !conversations.length && (
+                  <p className="ax-history-note">Your conversations will appear here.</p>
+                )}
+                {conversations.length > 4 && (
+                  <input
+                    type="search"
+                    className="ax-thread-search"
+                    placeholder="Search chats"
+                    aria-label="Search chats"
+                    value={threadQuery}
+                    onChange={(event) => setThreadQuery(event.target.value)}
+                  />
+                )}
+                {visibleConversations.map((conversation) => (
+                  <ThreadItem
+                    key={conversation.id}
+                    conversation={conversation}
+                    selected={conversation.id === routeConversationId}
+                    meta={`${
+                      conversation.message_count ? `${conversation.message_count} messages` : 'New conversation'
+                    } · ${dayLabel(conversation.updated_at || conversation.created_at)}`}
+                    onOpen={() => setTab('chat')}
+                    onRename={renameConversation}
+                    onDelete={deleteConversation}
+                  />
+                ))}
+                {threadQuery && !visibleConversations.length && (
+                  <p className="ax-history-note">No chats match “{threadQuery}”.</p>
+                )}
+              </div>
             </aside>
 
             <div className={`ax-preview-chat${tab === 'chat' ? ' is-active' : ''}`}>
-              <div
-                className="ax-preview-messages"
-                ref={scrollRef}
-                onScroll={handleScroll}
-                aria-live="polite"
-                aria-busy={streaming}
-              >
+              <div className="ax-preview-messages" ref={scrollRef} onScroll={handleScroll} aria-busy={streaming}>
                 {loadingConversation && (
                   <p className="ax-answer-status" role="status">
                     <LoaderCircle className="ax-spin" size={13} aria-hidden="true" />
@@ -702,13 +833,22 @@ function AssistantChat() {
                   </div>
                 )}
                 {messages.map((message) =>
-                  message.role === 'user' ? (
+                  message.role === 'notice' ? (
+                    <div className="ax-switch-note" role="note" key={message.id}>
+                      <span>{message.text}</span>
+                    </div>
+                  ) : message.role === 'user' ? (
                     <div className={`ax-question${message.live ? ' is-live' : ''}`} key={message.id}>
                       <div>{message.text}</div>
                       <small>{timeLabel(message.time)}&nbsp; · &nbsp;You</small>
                     </div>
                   ) : (
-                    <Answer key={message.id} message={message} onRetry={streaming ? null : send} />
+                    <Answer
+                      key={message.id}
+                      message={message}
+                      onRetry={streaming ? null : (query) => send(query)}
+                      onAction={streaming ? null : runErrorAction}
+                    />
                   ),
                 )}
               </div>
@@ -723,6 +863,10 @@ function AssistantChat() {
               </button>
               <form
                 className="ax-preview-input"
+                onClick={(event) => {
+                  // The whole box acts as the text field, except its buttons and menus.
+                  if (!event.target.closest('button, [role="menu"]')) inputRef.current?.focus()
+                }}
                 onSubmit={(event) => {
                   event.preventDefault()
                   send(input)
@@ -734,30 +878,52 @@ function AssistantChat() {
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Ask about your campaigns…"
+                  placeholder={PLACEHOLDERS[chatPlatform]}
                   aria-label="Message the assistant"
                   disabled={loadingConversation}
                 />
-                {streaming ? (
-                  <button
-                    type="button"
-                    className="ax-input-send is-stop"
-                    aria-label="Stop generating"
-                    onClick={stopGenerating}
-                  >
-                    <Square size={11} fill="currentColor" />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    className="ax-input-send"
-                    aria-label="Send message"
-                    disabled={!input.trim() || loadingConversation}
-                  >
-                    <ArrowUp size={15} />
-                  </button>
-                )}
+                <div className="ax-composer-bar">
+                  <div className="ax-composer-options">
+                    <ComposerMenu
+                      label="Ad platform"
+                      value={chatPlatform}
+                      options={PLATFORM_OPTIONS}
+                      onChange={changePlatform}
+                      disabled={streaming}
+                    />
+                    <ComposerMenu
+                      label="Answer style"
+                      icon={SlidersHorizontal}
+                      value={simpleStyle ? 'simple' : 'technical'}
+                      options={STYLE_OPTIONS}
+                      onChange={changeStyle}
+                      disabled={preferences.saving}
+                    />
+                  </div>
+                  {streaming ? (
+                    <button
+                      type="button"
+                      className="ax-input-send is-stop"
+                      aria-label="Stop generating"
+                      onClick={stopGenerating}
+                    >
+                      <Square size={11} fill="currentColor" />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      className="ax-input-send"
+                      aria-label="Send message"
+                      disabled={!input.trim() || loadingConversation}
+                    >
+                      <ArrowUp size={16} />
+                    </button>
+                  )}
+                </div>
               </form>
+              <p className="ax-composer-hint">
+                <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line
+              </p>
             </div>
 
             <aside
@@ -769,9 +935,11 @@ function AssistantChat() {
                   <ShieldCheck size={16} />
                   <strong>Suggested actions</strong>
                 </div>
-                <span>
-                  {recommendations.length} {recommendations.length === 1 ? 'idea' : 'ideas'}
-                </span>
+                {recommendations.length > 0 && (
+                  <span>
+                    {recommendations.length} {recommendations.length === 1 ? 'idea' : 'ideas'}
+                  </span>
+                )}
               </div>
               {!recommendations.length && (
                 <p className="ax-actions-empty">

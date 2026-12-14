@@ -60,6 +60,11 @@ export function getCurrentSessionId() {
  */
 const DEFAULT_ACCOUNT_ID = 'act_433185882679534'
 
+/** The account the user actually chose (no built-in default), or null. */
+export function getChosenAccountId() {
+  return localStorage.getItem(ACCOUNT_KEY)
+}
+
 export function getActiveAccountId() {
   return localStorage.getItem(ACCOUNT_KEY) || DEFAULT_ACCOUNT_ID
 }
@@ -71,6 +76,32 @@ export function getActiveAccountId() {
 export function setActiveAccountId(accountId) {
   if (accountId) {
     localStorage.setItem(ACCOUNT_KEY, accountId)
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  CHAT PLATFORM — which ad platform(s) the assistant answers about
+// ═══════════════════════════════════════════════════════════════════
+
+const PLATFORM_KEY = 'ascend_chat_platform'
+export const CHAT_PLATFORMS = ['all', 'meta', 'google']
+
+/** @returns {'all' | 'meta' | 'google'} */
+export function getChatPlatform() {
+  try {
+    const stored = localStorage.getItem(PLATFORM_KEY)
+    return CHAT_PLATFORMS.includes(stored) ? stored : 'all'
+  } catch {
+    return 'all'
+  }
+}
+
+export function setChatPlatform(platform) {
+  if (!CHAT_PLATFORMS.includes(platform)) return
+  try {
+    localStorage.setItem(PLATFORM_KEY, platform)
+  } catch {
+    // Storage can be unavailable (private mode); the choice then lasts for this page only.
   }
 }
 
